@@ -1,0 +1,8 @@
+pre-commit:
+  commands:
+    review:
+      run: mise exec -- just pre-commit
+pre-push:
+  commands:
+    quality:
+      run: mise exec -- just quality

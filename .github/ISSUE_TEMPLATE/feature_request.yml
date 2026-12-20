@@ -1,0 +1,15 @@
+name: Feature request
+description: Suggest a change to the library or its tooling
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Include a short example and the current limitation.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What behavior would help?
+      description: Mention compatibility requirements or alternatives you considered.

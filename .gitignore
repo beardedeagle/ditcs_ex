@@ -30,3 +30,23 @@ erl_crash.dump
 
 # Language Server temporary files.
 .elixir_ls/
+
+# Project tooling, local indexes and release output.
+.DS_Store
+/.expert/
+/.codegraph/
+/.tgrep/
+/.zvec-grep/
+/_build-*/
+/.fetch
+/rebar3.crashdump
+/*.dump
+/*.fprof
+/dist/
+/ditcset-*.tar.sigstore.json
+/SHA256SUMS
+/sbom.*.json
+
+# Keep local review inputs separate from the packaged verification guide.
+/ditcs-tuning/
+!/CONFORMANCE.md

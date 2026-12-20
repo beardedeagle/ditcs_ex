@@ -1,0 +1,17 @@
+name: Accessibility report
+description: Report a barrier to reading the guides or using the project
+body:
+  - type: input
+    id: location
+    attributes:
+      label: Page, example or command
+  - type: textarea
+    id: barrier
+    attributes:
+      label: What were you trying to do and what got in the way?
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: What change would help?

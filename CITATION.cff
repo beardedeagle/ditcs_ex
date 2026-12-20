@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use this implementation, please cite the DITCSet white paper below."
+type: software
+title: "DITCSet for Elixir"
+authors:
+  - family-names: Thompson
+    given-names: Randy
+license: Apache-2.0
+repository-code: "https://github.com/beardedeagle/ditcs_ex"
+preferred-citation:
+  type: unpublished
+  authors:
+    - family-names: Thompson
+      given-names: Randy
+  title: "Dotted Interval Tree Clock Sets"
+  year: 2026
+  notes: "White paper, 18 December 2026"
+  url: "https://github.com/beardedeagle/ditcs"
