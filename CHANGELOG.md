@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reject inconsistent cached request receipts during lazy and eager
+  snapshot restore, including the first exact write in a scope.
 - Licensed the Elixir implementation under Apache 2.0 and included the
   license and paper citation in the package.
 - Added Dotted Interval Tree Clock Sets with forkable writers, exact

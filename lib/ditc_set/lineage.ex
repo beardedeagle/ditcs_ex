@@ -78,12 +78,9 @@ defmodule DITCSet.Lineage do
       Enum.reduce(s.heads, %{}, fn {scope, {key, fp, o, _, _, _}}, paths ->
         roots = Map.get(by_scope, scope, %{})
         entry = Map.fetch!(s.requests, key)
-
-        if Map.has_key?(roots, key) and elem(entry, 0) != :blind do
-          h = context(roots, s.requests, key, map_size(roots))
-          {:ok, {^fp, ^o}} = Requests.unpack(scope, entry, h)
-          :ok
-        end
+        ^scope = Requests.domain(key, s.namespace)
+        input = head_input(s, roots, key, entry)
+        {:ok, {^fp, ^o}} = Requests.unpack(scope, entry, input)
 
         current = Map.get(s.records, scope)
         effect = if current === o.effect, do: current, else: o.effect
@@ -91,6 +88,15 @@ defmodule DITCSet.Lineage do
       end)
 
     bind(s, paths)
+  end
+
+  # A blind link supplies joined history. Its client read is always empty.
+  defp head_input(s, roots, key, entry) when is_map_key(roots, key) and elem(entry, 0) != :blind,
+    do: context(roots, s.requests, key, map_size(roots))
+
+  defp head_input(s, _, _, entry) do
+    {:ok, input} = Requests.restore_input(s, entry)
+    input
   end
 
   # A terminating path as long as the ledger visits each key once.

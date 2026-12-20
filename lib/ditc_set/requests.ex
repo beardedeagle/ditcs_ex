@@ -275,6 +275,9 @@ defmodule DITCSet.Requests do
 
   defp received(_, _, _, _, _), do: {:error, :indeterminate}
 
+  # Never consult the receipt or checkpoints being validated during restore.
+  def restore_input(s, entry), do: restore(Inputs.view(s), input(entry), [], [], %{})
+
   defp lookup_entry(s, _, key, entry, {key, fp, outcome, _, _, _}) do
     with :ok <- linked(Inputs.view(s), input(entry)), do: {:ok, {fp, outcome}}
   end

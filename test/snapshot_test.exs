@@ -99,6 +99,66 @@ defmodule DITCSet.SnapshotTest do
     end
   end
 
+  test "restore rejects a changed request row under the first exact PUT head" do
+    {:ok, s, root} = Commit.new("n", "a")
+    cmd = {:put, root, context(s), "old", :exact}
+    {saved, receipt} = issue(s, "id", cmd)
+    {tag, n, image} = Commit.snapshot(saved)
+    key = Requests.storage_key({@scope, "a", "id"})
+    changed = Map.update!(image.requests, key, &put_elem(&1, 3, "new"))
+
+    for mode <- [:lazy, :eager] do
+      # A stale materialization can be repaired. Contradictory evidence cannot.
+      assert {:ok, stale} = Commit.restore({tag, n, %{image | records: %{}}}, mode)
+      assert {:ok, ^saved, ^receipt} = Commit.retry(stale, "a", "id", cmd)
+      assert {:ok, ^saved, ^receipt} = Commit.recover(stale, @scope, "a", "id")
+
+      assert {:error, :indeterminate} =
+               Commit.restore({tag, n, %{image | requests: changed}}, mode)
+    end
+  end
+
+  test "restore checks both the fingerprint and the outcome of each retained head" do
+    {:ok, s, root} = Commit.new("n", "a")
+    empty = context(s)
+    {first, %{revisions: [rev]}} = issue(s, "one", {:put, root, empty, "one", :exact})
+
+    {both, %{revisions: [next], effect: second}} =
+      issue(first, "two", {:put, rev, empty, "two", :exact})
+
+    {sparse, _} = issue(both, "three", {:put, next, context(both), "three", :sparse})
+    {lagged, _} = issue(both, "lag", {:put, next, DITCSet.context(second), "lag", :exact})
+    {clear, _} = issue(s, "clear", {:clear, empty})
+
+    for state <- [first, both, sparse, lagged, clear], mode <- [:lazy, :eager] do
+      {tag, n, image} = Commit.snapshot(state)
+      assert {:ok, ^state} = Commit.restore({tag, n, image}, mode)
+      {_, fp, outcome, _, _, _} = head = Map.fetch!(image.heads, @scope)
+      wrong_input = put_elem(fp, 1, context(first))
+      wrong_outcome = %{outcome | revisions: [root]}
+
+      for bad <- [put_elem(head, 1, wrong_input), put_elem(head, 2, wrong_outcome)] do
+        broken = %{image | heads: %{@scope => bad}}
+        assert {:error, :indeterminate} = Commit.restore({tag, n, broken}, mode)
+      end
+    end
+  end
+
+  test "a matching clear in another scope cannot supply the retained head" do
+    {:ok, s, _} = Commit.new("n", "a")
+    {:ok, other} = DITCSet.new("n", "other", "i")
+    {s, _} = issue(s, "id", {:clear, context(s)})
+    {s, _} = issue(s, "id", {:clear, DITCSet.context(other)})
+    {tag, n, image} = Commit.snapshot(s)
+    key = Requests.storage_key({other.scope, "a", "id"})
+    heads = Map.update!(image.heads, @scope, &put_elem(&1, 0, key))
+
+    for mode <- [:lazy, :eager] do
+      assert {:ok, ^s} = Commit.restore({tag, n, image}, mode)
+      assert {:error, :indeterminate} = Commit.restore({tag, n, %{image | heads: heads}}, mode)
+    end
+  end
+
   test "repeated lazy restarts keep the linked head, original receipts and fencing" do
     {:ok, s, root} = Commit.new("n", "a")
 

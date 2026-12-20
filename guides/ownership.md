@@ -242,6 +242,12 @@ seed holder uses the first consumption or the still active seed.
 An imported record at revision zero supplies no allocation rights.
 These checks establish consistency within the protected image.
 
+Both restore modes reconstruct each retained head's client read from
+the request log and check its scope, command fingerprint and outcome.
+A blind write has an empty client read even when it supplies a joined
+history to later reads. A mismatch returns `{:error, :indeterminate}`.
+A stale record can still be repaired by replaying a verified effect.
+
 Keep the entire projection under the same atomicity, integrity and
 independent freshness guarantees as the full state. Fence writers
 during restore. Counts and local checks cannot detect a forged image
