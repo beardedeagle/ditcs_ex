@@ -1,0 +1,51 @@
+name: Set up DITCSet
+description: Install and verify the selected Elixir and OTP versions
+inputs:
+  elixir:
+    description: Override the Elixir release in .tool-versions
+    default: ''
+  otp:
+    description: Override the OTP release in .tool-versions
+    default: ''
+  tools:
+    description: Install verified Linux tools for repository checks
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - id: versions
+      shell: bash
+      env:
+        ELIXIR_PIN: ${{ inputs.elixir }}
+        OTP_PIN: ${{ inputs.otp }}
+      run: |
+        set -euo pipefail
+        elixir=$(awk '$1=="elixir"{print $2}' .tool-versions)
+        otp=$(awk '$1=="erlang"{print $2}' .tool-versions)
+        [[ $elixir =~ ^[0-9]+\.[0-9]+\.[0-9]+-otp-[0-9]+$ ]]
+        [[ ${elixir##*-otp-} == "${otp%%.*}" ]]
+        elixir=${ELIXIR_PIN:-${elixir%-otp-*}}
+        otp=${OTP_PIN:-$otp}
+        [[ $elixir =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && $otp =~ ^[0-9]+(\.[0-9]+)+$ ]]
+        printf 'elixir=%s\notp=%s\n' "$elixir" "$otp" >> "$GITHUB_OUTPUT"
+    - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
+      with:
+        elixir-version: ${{ steps.versions.outputs.elixir }}
+        otp-version: ${{ steps.versions.outputs.otp }}
+        version-type: strict
+    - name: Confirm runtime and fetch locked dependencies
+      shell: bash
+      env:
+        EXPECTED_ELIXIR: ${{ steps.versions.outputs.elixir }}
+        EXPECTED_OTP: ${{ steps.versions.outputs.otp }}
+      run: |
+        elixir -e '
+          path = Path.join([to_string(:code.root_dir()), "releases", System.otp_release(), "OTP_VERSION"])
+          true = String.trim(File.read!(path)) == System.fetch_env!("EXPECTED_OTP")
+          true = System.version() == System.fetch_env!("EXPECTED_ELIXIR")
+        '
+        mix deps.get --check-locked
+    - name: Install pinned repository tools
+      if: inputs.tools == 'true'
+      shell: bash
+      run: bash .github/scripts/install-tools.sh
